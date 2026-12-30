@@ -39,10 +39,7 @@ function seedAdmin(db, username, password) {
   return Number(info.lastInsertRowid);
 }
 
-function seedSamplePosts(db, authorId) {
-  const count = db.prepare('SELECT COUNT(*) AS total FROM posts').get().total;
-  const insert = db.prepare('INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)');
-  const posts = [
+const SEED_POSTS = [
     ['Bem-vindo ao meu blog',
       'Este blog faz parte do meu portfólio. Os posts são públicos; escrever, editar e excluir só pelo painel, com login.\n\nEstou em transição para tecnologia, estudando e construindo um projeto de cada vez, terminado e conferido. Aqui conto o que fiz, o que errei e o que aprendi.'],
     ['Operação Olist: atrasos, receita e avaliações',
@@ -61,9 +58,14 @@ function seedSamplePosts(db, authorId) {
       'Catálogo, carrinho, checkout com pagamento de teste simulado e pedidos. Nenhum cartão real: só tokens de teste aprovado e recusado.\n\nA regra central veio do almoxarifado e do projeto Spring Boot: baixar estoque com UPDATE atômico conferindo saldo na mesma operação. Vinte compras simultâneas disputando cinco unidades resultam em cinco pedidos e estoque zero, nunca negativo. Pedido só abre com token do comprador, contra IDOR. Testes 7/7.'],
     ['Meus critérios: código limpo e segurança',
       'Dois critérios fundamentais em todos os meus projetos.\n\nCódigo limpo: nome que explica, função pequena fazendo uma coisa, erro claro, teste antes de publicar e checklist antes de cada commit.\n\nSegurança: nenhum secret no frontend, entrada sempre validada, consulta parametrizada contra SQL Injection, saída escapada contra XSS, permissão conferida contra IDOR, senha só com hash forte, limite contra abuso de requisições, rota administrativa protegida e mensagem de erro que não vaza dado interno.\n\nProjeto bonito com vazamento não vale nada.\n\nDesde 30/12/2026, o README de cada projeto meu explica esses parâmetros e marca o que não se aplica àquele projeto, sem afirmar proteção que ele não tem. Regra permanente, inclusive nos próximos.'],
+    ['Blog no ar: site público, painel local',
+      'O blog agora tem endereço público funcionando: paulohenriquesg77.github.io/blog/. Os posts são gerados como página estática e hospedados de graça no GitHub Pages, sem cartão e sem servidor ligado cobrando por hora.\n\nO painel administrativo continua local, com login, SQLite e upload validado. Essa separação é de propósito: o público lê os posts, mas nenhuma tela de login nem senha de demonstração fica exposta na internet.\n\nLimite honesto: publicar post novo exige gerar a página estática de novo. Para o meu momento, é a troca certa: custo zero, superfície de ataque menor e conteúdo no ar.'],
   ];
+
+function seedSamplePosts(db, authorId) {
+  const insert = db.prepare('INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)');
   const exists = db.prepare('SELECT id FROM posts WHERE title = ?');
-  for (const [title, body] of posts) if (!exists.get(title)) insert.run(authorId, title, body);
+  for (const [title, body] of SEED_POSTS) if (!exists.get(title)) insert.run(authorId, title, body);
 }
 
-module.exports = { openDatabase, seedAdmin, seedSamplePosts };
+module.exports = { openDatabase, seedAdmin, seedSamplePosts, SEED_POSTS };
