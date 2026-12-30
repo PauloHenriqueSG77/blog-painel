@@ -41,7 +41,6 @@ function seedAdmin(db, username, password) {
 
 function seedSamplePosts(db, authorId) {
   const count = db.prepare('SELECT COUNT(*) AS total FROM posts').get().total;
-  if (count > 0) return;
   const insert = db.prepare('INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)');
   const posts = [
     ['Bem-vindo ao meu blog',
@@ -58,10 +57,13 @@ function seedSamplePosts(db, authorId) {
       'Conversa sem recarregar a página: salas isoladas, quem está online ao vivo e histórico recente ao entrar. Node.js só com módulos nativos, WebSocket próprio, 8 testes passando.\n\nSegurança no desenho: validação de entrada, XSS escapado e limite contra flood. Sem login ainda: apelido não é identidade, e isso está escrito no README.'],
     ['Meu portfólio no ar',
       'Reuni os projetos em um site: análise Olist, estoque em Java, NetWatch, API Spring Boot e chat em tempo real, cada um com link para o código.\n\nA regra que sigo: um projeto de cada vez, terminado, testado e conferido antes de publicar. Qualidade antes de quantidade.'],
+    ['Loja virtual com estoque que nunca fica negativo',
+      'Catálogo, carrinho, checkout com pagamento de teste simulado e pedidos. Nenhum cartão real: só tokens de teste aprovado e recusado.\n\nA regra central veio do almoxarifado e do projeto Spring Boot: baixar estoque com UPDATE atômico conferindo saldo na mesma operação. Vinte compras simultâneas disputando cinco unidades resultam em cinco pedidos e estoque zero, nunca negativo. Pedido só abre com token do comprador, contra IDOR. Testes 7/7.'],
     ['Meus critérios: código limpo e segurança',
       'Dois critérios fundamentais em todos os meus projetos.\n\nCódigo limpo: nome que explica, função pequena fazendo uma coisa, erro claro, teste antes de publicar e checklist antes de cada commit.\n\nSegurança: nenhum secret no frontend, entrada sempre validada, consulta parametrizada contra SQL Injection, saída escapada contra XSS, permissão conferida contra IDOR, senha só com hash forte, limite contra abuso de requisições, rota administrativa protegida e mensagem de erro que não vaza dado interno.\n\nProjeto bonito com vazamento não vale nada.'],
   ];
-  for (const [title, body] of posts) insert.run(authorId, title, body);
+  const exists = db.prepare('SELECT id FROM posts WHERE title = ?');
+  for (const [title, body] of posts) if (!exists.get(title)) insert.run(authorId, title, body);
 }
 
 module.exports = { openDatabase, seedAdmin, seedSamplePosts };
