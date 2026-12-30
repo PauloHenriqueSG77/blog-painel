@@ -1,0 +1,1 @@
+{"description":"Blog com painel admin: posts públicos, login seguro, editor e upload de imagem validado. Node nativo + SQLite.","engines":{"node":">=22"},"license":"MIT","main":"src/server.js","name":"blog-painel","scripts":{"start":"node src/server.js","test":"node --test test/blog.test.js"},"version":"1.0.0"}

@@ -1,0 +1,67 @@
+'use strict';
+const { DatabaseSync } = require('node:sqlite');
+const { hashPassword } = require('./security');
+
+// SQLite com consultas parametrizadas em tudo: nenhum valor do usuário
+// entra concatenado no SQL, então não há SQL Injection.
+function openDatabase(dbPath) {
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_id INTEGER NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      image TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      csrf_token TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+  `);
+  return db;
+}
+
+function seedAdmin(db, username, password) {
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  if (existing) return existing.id;
+  const info = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
+    .run(username, hashPassword(password));
+  return Number(info.lastInsertRowid);
+}
+
+function seedSamplePosts(db, authorId) {
+  const count = db.prepare('SELECT COUNT(*) AS total FROM posts').get().total;
+  if (count > 0) return;
+  const insert = db.prepare('INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)');
+  const posts = [
+    ['Bem-vindo ao meu blog',
+      'Este blog faz parte do meu portfólio. Os posts são públicos; escrever, editar e excluir só pelo painel, com login.\n\nEstou em transição para tecnologia, estudando e construindo um projeto de cada vez, terminado e conferido. Aqui conto o que fiz, o que errei e o que aprendi.'],
+    ['Operação Olist: atrasos, receita e avaliações',
+      'Projeto integrado de análise de dados com Pandas, SQL, Power BI e Excel, conferindo os mesmos números nas quatro ferramentas.\n\nForam 96.470 pedidos entregues, taxa de atraso de 6,77% e avaliação média de 4,29 quando entrega no prazo contra 2,27 quando atrasa. O atraso se concentra no Nordeste. Estudo em formação, sem senioridade: o valor aqui é conferir número em mais de uma ferramenta antes de publicar.'],
+    ['Controle de estoque em Java: meu almoxarifado virando código',
+      'Trabalho com almoxarifado, então meu primeiro projeto Java foi controle de estoque: cadastro de produtos, entrada e saída sem deixar o estoque ficar negativo, alerta de estoque baixo, menu no terminal e persistência em SQLite.\n\n23 testes automatizados passando. Regra de negócio que eu já conhecia da operação, agora escrita e testada em código.'],
+    ['Oguro NetWatch: segurança da minha rede de casa',
+      'Scanner encontra aparelhos e portas da minha rede local, monitor guarda o retrato e alerta mudanças, e analisador lê as conexões ativas. Três módulos em um comando só, 11 testes passando.\n\nLimite honesto e documentado: só a minha própria rede. Ferramenta de estudo, não de invasão.'],
+    ['Spring Boot: o comentário que corrigiu meu projeto',
+      'Publiquei uma API de estoque em Java 21 e Spring Boot 3 e recebi comentários apontando um problema real: duas saídas simultâneas podiam deixar o saldo negativo.\n\nCorrigi com UPDATE atômico no banco, resposta 409 quando não há saldo sem gravar movimento, histórico de movimentos e teste de concorrência com 20 saídas simultâneas. Testes 7/7. Deploy na AWS ainda não feito: preparado, sem gastar nuvem à toa.'],
+    ['Chat em tempo real com salas',
+      'Conversa sem recarregar a página: salas isoladas, quem está online ao vivo e histórico recente ao entrar. Node.js só com módulos nativos, WebSocket próprio, 8 testes passando.\n\nSegurança no desenho: validação de entrada, XSS escapado e limite contra flood. Sem login ainda: apelido não é identidade, e isso está escrito no README.'],
+    ['Meu portfólio no ar',
+      'Reuni os projetos em um site: análise Olist, estoque em Java, NetWatch, API Spring Boot e chat em tempo real, cada um com link para o código.\n\nA regra que sigo: um projeto de cada vez, terminado, testado e conferido antes de publicar. Qualidade antes de quantidade.'],
+    ['Meus critérios: código limpo e segurança',
+      'Dois critérios fundamentais em todos os meus projetos.\n\nCódigo limpo: nome que explica, função pequena fazendo uma coisa, erro claro, teste antes de publicar e checklist antes de cada commit.\n\nSegurança: nenhum secret no frontend, entrada sempre validada, consulta parametrizada contra SQL Injection, saída escapada contra XSS, permissão conferida contra IDOR, senha só com hash forte, limite contra abuso de requisições, rota administrativa protegida e mensagem de erro que não vaza dado interno.\n\nProjeto bonito com vazamento não vale nada.'],
+  ];
+  for (const [title, body] of posts) insert.run(authorId, title, body);
+}
+
+module.exports = { openDatabase, seedAdmin, seedSamplePosts };
