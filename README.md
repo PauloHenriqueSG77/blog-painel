@@ -58,4 +58,12 @@ src/upload.js    magic bytes, tamanho, nome seguro
 test/blog.test.js
 ```
 
+## Parâmetros de segurança e código limpo
+
+Regra permanente dos meus projetos (definida em 30/12/2026): revisar antes de publicar — nenhum segredo no frontend, entradas validadas, consultas parametrizadas, saída escapada contra XSS, permissão conferida em acesso por id (IDOR/BOLA), servidor sem chamar endereço arbitrário (SSRF), senha só com hash forte e salt, limite contra abuso de requisições, rotas administrativas sem exposição/enumeração e erro genérico para o usuário. Código limpo: nomes claros, funções pequenas com uma responsabilidade, erro explícito, testes das regras e refatoração sem mudar comportamento. Abaixo, o que se aplica **neste** projeto — sem afirmar proteção que ele não tem.
+
+- **Aplica:** nenhum segredo no frontend/repositório (produção só por variável de ambiente); senha com hash scrypt + salt e comparação em tempo constante; sessão `HttpOnly`/`SameSite=Lax` com token só como hash; CSRF nos formulários do painel; SQL parametrizado; saída escapada e CSP `script-src 'none'` (XSS); upload conferido por magic bytes, tamanho máximo, nome aleatório e servido sem executar; IDOR conferido com `author_id` no UPDATE/DELETE; login com erro genérico e rate limit; erro curto para usuário, detalhe só no log.
+- **Não se aplica / ainda não tem:** pagamento, cadastro público de usuários e SSRF (servidor não busca URL de usuário). Sem deploy público: para publicar faltam HTTPS/cookie `Secure`, hospedagem e backup. Login demo do README é só local, não é senha real.
+- **Código limpo:** módulos separados (rotas/sessão, banco, segurança, validação, upload) e testes incluindo IDOR, upload falso e rate limit (7/7).
+
 <sub>oguro</sub>
